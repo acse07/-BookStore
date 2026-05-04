@@ -1,0 +1,173 @@
+.admin-tabs {
+  display: flex;
+  gap: var(--space-xs);
+  padding: var(--space-xs);
+  margin-bottom: var(--space-xl);
+  width: fit-content;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: var(--radius-md);
+}
+.admin-tab {
+  padding: 8px 18px;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.admin-tab:hover { color: var(--text-primary); background: #f5f6f8; }
+.admin-tab.active { color: var(--accent); background: var(--accent-dim); }
+
+.admin-section { margin-bottom: var(--space-xl); }
+
+.admin-form {
+  padding: var(--space-lg);
+  margin-bottom: var(--space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: var(--radius-md);
+}
+.admin-form h4 { margin-bottom: var(--space-sm); }
+.admin-form .form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-md);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  padding: 2px;
+  background: #fff;
+  border: 1px solid #eee;
+  border-radius: var(--radius-md);
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.admin-table th, .admin-table td {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 0.85rem;
+  border-bottom: 1px solid #eee;
+}
+.admin-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: #f9fafb;
+}
+.admin-table td { color: var(--text-secondary); }
+.admin-table tr:hover td { background: #f9fafb; }
+
+.form-select-sm {
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  min-width: 120px;
+}
+
+/* Cover Image Upload */
+.cover-upload-area {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cover-preview {
+  position: relative;
+  width: 120px;
+  height: 170px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid #eee;
+  box-shadow: var(--shadow-sm);
+}
+.cover-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover-remove-btn {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  border: none;
+  font-size: 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s;
+}
+.cover-remove-btn:hover {
+  background: rgba(220, 53, 69, 0.9);
+}
+
+.cover-placeholder {
+  width: 120px;
+  height: 170px;
+  border: 2px dashed #ddd;
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafbfc;
+}
+.cover-placeholder:hover {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.cover-placeholder-icon {
+  font-size: 1.8rem;
+  opacity: 0.5;
+}
+.cover-placeholder-text {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 0 8px;
+  line-height: 1.3;
+}
+.cover-placeholder-hint {
+  font-size: 0.65rem;
+  color: #bbb;
+}
+
+/* Book thumbnail in admin table */
+.admin-book-thumb {
+  width: 36px;
+  height: 50px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #eee;
+}
+.admin-book-thumb-empty {
+  width: 36px;
+  height: 50px;
+  background: #f5f6f8;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+}

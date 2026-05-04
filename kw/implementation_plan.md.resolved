@@ -1,0 +1,235 @@
+# BookStore — Онлайн книжный магазин (Full-Stack)
+
+Полноценное веб-приложение с трёхуровневой архитектурой: React (Frontend) + Spring Boot (Backend) + PostgreSQL (Data Layer).
+
+## Environment Analysis
+
+| Tool | Status | Version |
+|------|--------|---------|
+| Java | ✅ | 17.0.12 LTS |
+| Node.js | ✅ | 22.22.2 |
+| npm | ✅ | 10.9.7 |
+| Maven | ❌ | Not installed |
+| Gradle | ❌ | Not installed |
+| Docker | ❌ | Not installed |
+| PostgreSQL (psql) | ❌ | Not installed |
+
+> [!IMPORTANT]
+> **Maven/Gradle not found.** We will use the Maven Wrapper (`mvnw`) bundled with the Spring Boot project — no global Maven installation needed.
+
+> [!WARNING]
+> **PostgreSQL not installed locally.** The Spring Boot project will ship with an `init.sql` migration script. The app will use **Spring Boot's `spring.sql.init`** to auto-run DDL on startup. For development without a local Postgres, we will configure an **H2 in-memory database profile** as a fallback so the app can run immediately, while the production profile targets PostgreSQL.
+
+## Project Structure
+
+```
+c:\kw\bookstore\
+├── README.md
+├── backend\                          # Spring Boot application
+│   ├── mvnw, mvnw.cmd               # Maven Wrapper
+│   ├── pom.xml
+│   └── src\
+│       ├── main\
+│       │   ├── java\com\bookstore\
+│       │   │   ├── BookstoreApplication.java
+│       │   │   ├── config\           # Security, JWT, CORS, Web config
+│       │   │   ├── controller\       # REST controllers
+│       │   │   ├── dto\              # Request/Response DTOs
+│       │   │   ├── entity\           # JPA entities
+│       │   │   ├── exception\        # Custom exceptions + handler
+│       │   │   ├── repository\       # Spring Data JPA repos
+│       │   │   ├── security\         # JWT filter, UserDetailsService
+│       │   │   └── service\          # Business logic services
+│       │   └── resources\
+│       │       ├── application.yml
+│       │       ├── application-dev.yml    # H2 profile
+│       │       ├── application-prod.yml   # PostgreSQL profile
+│       │       └── db\migration\
+│       │           └── schema.sql         # DDL for 8 tables
+│       └── test\
+├── frontend\                         # React (Vite) application
+│   ├── package.json
+│   ├── vite.config.js
+│   ├── index.html
+│   └── src\
+│       ├── main.jsx
+│       ├── App.jsx
+│       ├── api\                      # Axios instance + API functions
+│       ├── components\               # Shared UI components
+│       ├── context\                  # Auth context, Cart context
+│       ├── pages\                    # Page components
+│       │   ├── CatalogPage.jsx
+│       │   ├── BookDetailPage.jsx
+│       │   ├── CartPage.jsx
+│       │   ├── CheckoutPage.jsx
+│       │   ├── LoginPage.jsx
+│       │   ├── RegisterPage.jsx
+│       │   ├── OrdersPage.jsx
+│       │   ├── WishlistPage.jsx
+│       │   └── AdminPanel.jsx
+│       └── styles\                   # CSS files
+└── docker-compose.yml                # Optional: Postgres container
+```
+
+---
+
+## Proposed Changes
+
+### 1. Database Layer (SQL Schema)
+
+#### [NEW] `backend/src/main/resources/db/migration/schema.sql`
+- Complete DDL for all 8 tables: `categories`, `users`, `books`, `orders`, `order_items`, `payments`, `reviews`, `wish_list`
+- All constraints (PK, FK, UNIQUE, CHECK, DEFAULT) as specified
+- Indexes on frequently queried columns (email, isbn, category_id)
+- Compatible with both PostgreSQL (production) and H2 (dev)
+
+---
+
+### 2. Backend — Spring Boot
+
+#### [NEW] `backend/pom.xml`
+- Spring Boot 3.2.x parent
+- Dependencies: `spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-security`, `spring-boot-starter-validation`, `jjwt` (JWT), `postgresql`, `h2` (dev), `lombok`
+
+#### [NEW] Config layer (`config/`)
+- **SecurityConfig** — Spring Security filter chain, stateless sessions, role-based access (`/api/admin/**` → ADMIN only), CORS configuration
+- **JwtConfig** — JWT secret, expiration settings
+- **WebConfig** — XSS protection via response headers
+
+#### [NEW] Entity layer (`entity/`)
+- 8 JPA entity classes mapping 1:1 to database tables
+- Proper `@ManyToOne`, `@OneToMany`, `@OneToOne` relationships
+- Validation annotations
+
+#### [NEW] Repository layer (`repository/`)
+- Spring Data JPA repositories for each entity
+- Custom query methods (search books by title/author, filter by category)
+
+#### [NEW] DTO layer (`dto/`)
+- Request/Response DTOs for all endpoints (prevents entity leakage, XSS protection via validation)
+
+#### [NEW] Service layer (`service/`)
+| Service | Responsibilities |
+|---------|-----------------|
+| **AuthService** | Register (bcrypt hash), login (JWT generation), user lookup |
+| **BookService** | CRUD, search, filter by category, pagination |
+| **CategoryService** | CRUD categories |
+| **OrderService** | Create order (validate cart not empty → `BadRequestException`), update status, call `NotificationService` |
+| **PaymentService** | Process payment via mock gateway, update order to `PAID`, throw `PaymentException` (402) on decline |
+| **ReviewService** | Add/list reviews for books |
+| **WishlistService** | Add/remove books from wishlist |
+| **NotificationService** | Mock email notification (logs to console) |
+
+#### [NEW] Controller layer (`controller/`)
+| Controller | Endpoints |
+|------------|-----------|
+| **AuthController** | `POST /api/auth/register`, `POST /api/auth/login` |
+| **BookController** | `GET /api/books`, `GET /api/books/{id}`, `POST/PUT/DELETE /api/admin/books` |
+| **CategoryController** | `GET /api/categories`, `POST/PUT/DELETE /api/admin/categories` |
+| **OrderController** | `POST /api/orders`, `GET /api/orders`, `GET /api/orders/{id}`, `PUT /api/admin/orders/{id}/status` |
+| **PaymentController** | `POST /api/payments` |
+| **ReviewController** | `GET /api/books/{id}/reviews`, `POST /api/books/{id}/reviews` |
+| **WishlistController** | `GET /api/wishlist`, `POST /api/wishlist`, `DELETE /api/wishlist/{id}` |
+
+#### [NEW] Exception handling (`exception/`)
+- **GlobalExceptionHandler** (`@RestControllerAdvice`) — unified error responses
+- **BadRequestException** (400), **PaymentException** (402), **ResourceNotFoundException** (404), **UnauthorizedException** (401)
+
+#### [NEW] Security layer (`security/`)
+- **JwtTokenProvider** — generate/validate JWT tokens
+- **JwtAuthenticationFilter** — intercept requests, extract JWT
+- **CustomUserDetailsService** — load user from DB
+
+---
+
+### 3. Frontend — React (Vite)
+
+#### [NEW] `frontend/` — Vite + React project
+- Created via `npx create-vite`
+- Dependencies: `react-router-dom`, `axios`
+
+#### [NEW] Design System (`styles/`)
+- Dark theme with vibrant accent colors
+- Glassmorphism cards, smooth gradients
+- Responsive grid layout
+- Google Fonts (Inter)
+- Micro-animations, hover effects
+
+#### [NEW] Core Components
+| Component | Description |
+|-----------|-------------|
+| **App.jsx** | Router setup, auth context provider |
+| **Navbar** | Responsive navigation with cart badge, user menu, mobile burger |
+| **Footer** | Site links, branding |
+
+#### [NEW] Pages
+| Page | Features |
+|------|----------|
+| **CatalogPage** | Book grid, search bar, category filter, pagination |
+| **BookDetailPage** | Book info, reviews, add to cart/wishlist |
+| **CartPage** | Cart items, quantity controls, total, "Checkout" button → `POST /api/orders` |
+| **CheckoutPage** | Delivery address form, payment → `POST /api/payments`, transaction result |
+| **LoginPage** | Email/password form, JWT storage in localStorage |
+| **RegisterPage** | Registration form |
+| **OrdersPage** | User's order history |
+| **WishlistPage** | Saved books |
+| **AdminPanel** | Book CRUD, order management (ADMIN only) |
+
+#### [NEW] State Management (`context/`)
+- **AuthContext** — JWT token, user info, login/logout
+- **CartContext** — Cart state (localStorage persistence)
+
+#### [NEW] API Layer (`api/`)
+- Axios instance with JWT interceptor
+- API functions for all endpoints
+
+---
+
+### 4. Documentation
+
+#### [NEW] `README.md`
+- Project overview, architecture diagram
+- Prerequisites, setup instructions
+- How to run (dev & production)
+- API documentation summary
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Database choice for development:** Since PostgreSQL is not installed locally, I will configure **H2 in-memory database** as the default dev profile. The SQL schema will be written to be compatible with both H2 and PostgreSQL. When you have PostgreSQL available, simply switch to the `prod` profile. Is this approach acceptable?
+
+> [!IMPORTANT]
+> **Email notifications:** The `NotificationService` will be a mock that logs to console (no actual SMTP). Real email integration would require SMTP credentials. Is console logging sufficient for now?
+
+> [!IMPORTANT]
+> **Book cover images:** Since we need actual images for the catalog, I'll use placeholder URLs from a service like `picsum.photos` or generate book cover images. Which approach do you prefer?
+
+## Open Questions
+
+1. **Do you have PostgreSQL connection details** (host, port, username, password) you'd like me to configure, or should I use defaults (`localhost:5432/bookstore`, user: `postgres`)?
+2. **Should the seed data include sample books, categories, and a test admin user?** I recommend yes for demo purposes.
+3. **Any specific color scheme/branding preferences** for the frontend, or should I design a premium dark-themed bookstore UI?
+
+---
+
+## Verification Plan
+
+### Automated Tests
+1. Build backend: `./mvnw clean package` — verify compilation and tests pass
+2. Build frontend: `npm run build` — verify no build errors
+3. Start backend with H2 profile: `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`
+4. Start frontend dev server: `npm run dev`
+
+### Browser Testing
+1. Open frontend in browser
+2. Test registration → login → browse catalog → add to cart → checkout → payment flow
+3. Test admin panel access (login as admin)
+4. Verify responsive design on mobile viewport
+5. Record browser session demonstrating the complete flow
+
+### Security Checks
+1. Verify unauthenticated users cannot access protected endpoints
+2. Verify non-ADMIN users cannot access `/api/admin/*` endpoints
+3. Verify JWT token is required for authenticated operations
